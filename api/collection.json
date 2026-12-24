@@ -1,0 +1,363 @@
+{
+  "info": {
+    "name": "Membership inquiry | simulated contract",
+    "description": "Local mock only. Field names from the production DOM. Response and URL are illustrative.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "API-01 Valid lead without SMS",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"QA\",\n  \"LastName\": \"Candidate\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"+12025550142\",\n  \"preferredContactType\": \"email\",\n  \"termsAgreement\": true,\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Nonempty confirmation', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-02 Missing first name",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"LastName\": \"Candidate\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"+12025550142\",\n  \"preferredContactType\": \"email\",\n  \"termsAgreement\": true,\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error identifies FirstName', () => pm.expect(pm.response.json().errors.FirstName).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-03 Malformed email",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"QA\",\n  \"LastName\": \"Candidate\",\n  \"Email\": \"foo@\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"+12025550142\",\n  \"preferredContactType\": \"email\",\n  \"termsAgreement\": true,\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error identifies Email', () => pm.expect(pm.response.json().errors.Email).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-04 Missing consent",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"QA\",\n  \"LastName\": \"Candidate\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"+12025550142\",\n  \"preferredContactType\": \"email\",\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error identifies termsAgreement', () => pm.expect(pm.response.json().errors.termsAgreement).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-05 Consent explicitly false",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"QA\",\n  \"LastName\": \"Candidate\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"+12025550142\",\n  \"preferredContactType\": \"email\",\n  \"termsAgreement\": false,\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error identifies termsAgreement', () => pm.expect(pm.response.json().errors.termsAgreement).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-06 Phone contains letters",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"QA\",\n  \"LastName\": \"Candidate\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"202abc5550142\",\n  \"preferredContactType\": \"email\",\n  \"termsAgreement\": true,\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error identifies Phone', () => pm.expect(pm.response.json().errors.Phone).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-07 GET is unsupported",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 405', () => pm.response.to.have.status(405));",
+              "pm.test('Error identifies method', () => pm.expect(pm.response.json().errors.method).to.be.a('string').and.not.empty);",
+              "pm.test('Advertises POST', () => pm.expect(pm.response.headers.get('Allow')).to.eql('POST'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-08 International phone, postal code and Unicode",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"Zo\\u00eb\",\n  \"LastName\": \"O\\u2019Neill\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"SW1A 1AA\",\n  \"Phone\": \"+442079460123\",\n  \"preferredContactType\": \"phone\",\n  \"termsAgreement\": true,\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Nonempty confirmation', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-09 51-character name",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"LastName\": \"Candidate\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"+12025550142\",\n  \"preferredContactType\": \"email\",\n  \"termsAgreement\": true,\n  \"smsOptIn\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));",
+              "pm.test('Error identifies FirstName', () => pm.expect(pm.response.json().errors.FirstName).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "API-10 All preferences with SMS",
+      "request": {
+        "method": "POST",
+        "url": "http://127.0.0.1:43127/{{target}}/inquiry",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"FirstName\": \"QA\",\n  \"LastName\": \"Candidate\",\n  \"Email\": \"qa.candidate+test@example.com\",\n  \"ZIP\": \"02108\",\n  \"Phone\": \"+12025550142\",\n  \"preferredContactType\": \"phone\",\n  \"termsAgreement\": true,\n  \"smsOptIn\": true,\n  \"preferredTime\": \"Morning\",\n  \"preferredDays\": \"Monday-Friday\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Nonempty confirmation', () => pm.expect(pm.response.json().message).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!['production', 'staging'].includes(pm.variables.get('target'))) {",
+          "  pm.execution.skipRequest();",
+          "  throw new Error('Expected production or staging mock');",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Responds within 2 seconds', () => pm.expect(pm.response.responseTime).below(2000));",
+          "pm.test('JSON content type', () => pm.response.to.be.json);",
+          "pm.test('Boolean success agrees with status', () => {",
+          "  pm.expect(pm.response.json().success).to.eql(pm.response.code === 200);",
+          "});"
+        ]
+      }
+    }
+  ]
+}

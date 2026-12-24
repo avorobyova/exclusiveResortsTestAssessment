@@ -1,0 +1,12 @@
+{
+  "name": "Inquiry | loopback only",
+  "values": [
+    {
+      "key": "target",
+      "value": "production",
+      "enabled": true,
+      "type": "default"
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

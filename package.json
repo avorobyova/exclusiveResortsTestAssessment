@@ -1,0 +1,17 @@
+{
+  "name": "inquiry-qa",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "smoke": "playwright test --grep @smoke",
+    "api": "node api/run.js",
+    "mock": "node api/mock.js",
+    "report": "playwright show-report",
+    "guard": "node --test unit/network.test.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "newman": "6.2.3"
+  }
+}
