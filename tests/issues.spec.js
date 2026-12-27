@@ -26,6 +26,7 @@ test.describe('Final inquiry findings @regression', () => {
         if (label) await f.selectPreference(combo, label);
         else await expect(combo).toHaveText('Select');
       }
+      await expect(f.zip).toHaveValue(lead.ZIP);
       await f.submit.press('Enter');
       await expect.poll(async () => {
         if (guard.posts.length) return guard.posts.length;
@@ -52,29 +53,52 @@ test.describe('Final inquiry findings @regression', () => {
       await f.choose('Text');
       await f.consent.press('Space');
       await expect(f.zip).toHaveValue(ZIP);
+      await expect.soft(error, 'Postal error still visible immediately before Submit').toBeVisible({ timeout: 500 });
       await f.submit.press('Enter');
       await expect(error).toBeVisible();
       expect(guard.posts).toHaveLength(0);
       await f.blur(f.zip, lead.ZIP);
       await expect(error).toHaveCount(0);
       const data = await submit(f, guard);
-      expect(data.ZIP).toBe(lead.ZIP);
+      expect(data).toMatchObject({ ZIP: lead.ZIP, preferredContactType: 'Text' });
+      await expect(f.confirmation.first()).toBeVisible();
+      expect(guard.posts).toHaveLength(1);
     });
   }
 
-  test('TC-15 BUG-03 @negative offline feedback and retry', async ({ inquiry: f, guard }) => {
+  test('TC-15 BUG-03 @negative offline feedback and retry', async ({
+    inquiry: f, guard, context,
+  }) => {
     await prepare(f, 'Email');
+    // A route can still fulfill a request while the browser is offline.
     guard.setOffline(true);
-    await submit(f, guard);
-    await expect.soft(f.page.getByText(/offline|internet connection|network error|check your connection/i).first()).toBeVisible();
-    await expect.soft(f.page.getByText(/please review the fields below/i)).toBeHidden();
-    await expect(f.confirmation.first()).toBeHidden();
-    await expect(f.email).toHaveValue(lead.Email);
-    await expect(f.consent).toBeChecked();
-    guard.setOffline(false);
-    await submit(f, guard, 2);
+    try {
+      await context.setOffline(true);
+      await expect.poll(() => f.page.evaluate(() => navigator.onLine)).toBe(false);
+      await f.submit.press('Enter');
+      const connection = f.page.getByText(
+        /offline|no internet|internet connection|network (error|connection)|check your connection/i,
+      );
+      const review = f.page.getByText(/please review the fields below/i);
+      await expect(connection.or(review).first()).toBeVisible();
+      await expect.soft(review, 'Offline failure must not blame form fields').toBeHidden({ timeout: 1000 });
+      await expect.soft(connection.first(), 'Explain the connection problem').toBeVisible({ timeout: 1000 });
+      await expect(f.confirmation.first()).toBeHidden();
+      await expect(f.email).toHaveValue(lead.Email);
+      await expect(f.consent).toBeChecked();
+      await expect(f.radio('Email')).toBeChecked();
+      await expect(f.sms).not.toBeChecked();
+    } finally {
+      await context.setOffline(false);
+      guard.setOffline(false);
+    }
+    await expect.poll(() => f.page.evaluate(() => navigator.onLine)).toBe(true);
+    // A client that detects offline status may avoid sending any initial POST.
+    const attempts = guard.posts.length;
+    expect(attempts).toBeLessThanOrEqual(1);
+    await submit(f, guard, attempts + 1);
     await expect(f.confirmation.first()).toBeVisible();
-    expect(guard.posts).toHaveLength(2);
+    expect(guard.posts).toHaveLength(attempts + 1);
   });
 
   test('TC-05 BUG-04 @contract preserve US digits during normalization', async ({ inquiry: f, guard }, info) => {
@@ -107,12 +131,19 @@ test.describe('Final inquiry findings @regression', () => {
 
   test('TC-11 UX-02 expose required semantics before Submit', async ({ inquiry: f }) => {
     // VoiceOver speech still requires manual verification on macOS.
-    await expect(f.consent).toHaveAttribute('aria-required', 'true');
-    for (const field of [f.first, f.last, f.email, f.zip, f.phone]) {
+    const controls = {
+      'First Name': f.first, 'Last Name': f.last, Email: f.email,
+      'Postal Code': f.zip, Phone: f.phone, 'Email consent': f.consent,
+    };
+    const missing = [];
+    for (const [name, field] of Object.entries(controls)) {
       await field.focus();
       await expect(field).toBeFocused();
-      const required = await field.evaluate(el => el.required || el.getAttribute('aria-required') === 'true');
-      expect.soft(required, String(field)).toBe(true);
+      const required = await field.evaluate(
+        el => el.required || el.getAttribute('aria-required') === 'true',
+      );
+      if (!required) missing.push(name);
     }
+    expect(missing, 'Controls missing required semantics on focus').toEqual([]);
   });
 });
