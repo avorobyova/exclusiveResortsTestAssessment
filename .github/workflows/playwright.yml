@@ -19,9 +19,20 @@ jobs:
       - run: npm run guard
       - run: npm run api
   production-ui:
+    name: ${{ matrix.suite }}
     needs: local
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: UI regression
+            filter: --grep-invert
+            report: playwright-regression
+          - suite: Reported issues
+            filter: --grep
+            report: playwright-issues
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,10 +44,11 @@ jobs:
       - name: Run Playwright with headed Chromium under Xvfb
         env:
           CHROMIUM_HEADED: '1'
-        run: xvfb-run --auto-servernum npm test
+        # Playwright includes the spec filename in the title matched by grep.
+        run: xvfb-run --auto-servernum npm test -- ${{ matrix.filter }} '(^|[ /])issues\.spec\.js '
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report
+          name: ${{ matrix.report }}
           path: playwright-report/
           retention-days: 7
