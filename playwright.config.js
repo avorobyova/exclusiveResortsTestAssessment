@@ -15,8 +15,15 @@ module.exports = defineConfig({
     screenshot: 'only-on-failure',
     actionTimeout: 8000,
   },
-  projects: ['chromium', 'webkit'].map((browserName) => ({
-    name: browserName,
-    use: { browserName },
-  })),
+  projects: [
+    {
+      name: 'chromium',
+      // Use a visible window on macOS and a virtual display in Linux CI.
+      use: {
+        browserName: 'chromium',
+        headless: process.platform !== 'darwin' && process.env.CHROMIUM_HEADED !== '1',
+      },
+    },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
 });
