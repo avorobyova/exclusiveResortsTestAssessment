@@ -157,7 +157,7 @@ test.describe('Membership inquiry @regression', () => {
     await expect(f.last).toHaveValue('O’Neill');
   });
 
-  test('TC-10b @negative @known BUG-01 clearing the name removes obsolete warning', async ({
+  test('TC-10b @negative clearing the name removes obsolete warning', async ({
     inquiry: f,
   }) => {
     await f.blur(f.first, 'A'.repeat(51));
@@ -165,7 +165,7 @@ test.describe('Membership inquiry @regression', () => {
     await expect(warning).toBeVisible();
     await f.blur(f.first, '');
     await expect(f.first).toHaveValue('');
-    test.fail(true, 'BUG-01: empty First Name retains the length error');
+    test.fail(true, 'Clearing First Name leaves the length warning visible');
     await expect(warning).toHaveCount(0, { timeout: 2000 });
   });
 

@@ -95,3 +95,15 @@ test('malformed or unexpected submissions count as attempts without mock success
   }
   assert.equal(g.posts.length, 3);
 });
+
+test('offline attempts abort and retries stay local', async () => {
+  const g = createGuard();
+  g.lock();
+  g.setOffline(true);
+  const body = JSON.stringify(data);
+  assert.equal(await dispatch(g, 'POST', body), 'blocked');
+  g.setOffline(false);
+  assert.equal(await dispatch(g, 'POST', body), 200);
+  assert.equal(g.posts.length, 2);
+  assert.equal(await dispatch(g, 'GET'), 'blocked');
+});

@@ -19,6 +19,7 @@ function decode(request) {
 function createGuard() {
   let locked = false;
   const posts = [];
+  let offline = false;
   async function route(handler) {
     const request = handler.request();
     if (!locked && request.method() === 'GET') return handler.continue();
@@ -35,6 +36,7 @@ function createGuard() {
           : null;
       }
       posts.push({ path, data });
+      if (offline) return handler.abort('internetdisconnected');
       if (data && typeof data === 'object' && data.Email && data.FirstName) {
         return handler.fulfill({
           status: 200,
@@ -47,6 +49,7 @@ function createGuard() {
   return {
     route,
     posts,
+    setOffline(value) { offline = value; },
     lock() {
       locked = true;
     },

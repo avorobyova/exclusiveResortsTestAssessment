@@ -1,8 +1,12 @@
 # Exclusive Resorts inquiry QA
 
-This project tests the [production membership inquiry UI](https://exclusiveresorts.com/inquire/) with intercepted submissions. The [test plan](docs/test-plan.md) covers 15 cases. The [exploratory report](docs/findings.md) includes a reproducible stale validation message, lost preferences and accessibility observations.
+The [final exploratory report](docs/ListOfIssues.md) documents six findings on the production [Apply for Membership form](https://exclusiveresorts.com/inquire/). The [15-case test plan](docs/test-plan.md) maps each finding to a retest.
 
-**Verification status** — 4 guard tests and 51 Newman assertions passed locally. Playwright discovered 26 browser cases, but both browser processes failed at startup on this Mac. The mock contract is provisional. See [execution evidence and limitations](docs/verification.md) before interpreting results.
+- **Submission and recovery** — With Phone selected and both optional scheduling fields blank, visitors saw a generic error (BUG-01). Offline submission showed the same message (BUG-03). Neither identified a field. A hyphen or single digit in Postal Code triggered an error only on Submit (BUG-02).
+- **Phone formatting** — The request added a leading `+` to an 11-digit US number (BUG-04, provisional). The page confirmed submission. The API requirement and stored number still need verification.
+- **Usability and accessibility** — Switching away from Phone and back cleared both preferences (UX-01). Chrome with macOS VoiceOver omitted the required status of five text fields on focus (UX-02).
+
+**Verification status** — All 8 guard tests and 51 local Newman assertions passed. The GitHub Actions browser job failed on `bfe88b9`. See the [verification record](docs/verification.md) for coverage gaps and evidence.
 
 ## Start here
 
@@ -23,8 +27,8 @@ On Linux, use `npx playwright install --with-deps chromium webkit` if OS depende
 | `npm test` | Full regression on both browser engines |
 | `npm run smoke -- --project=chromium` | Four high-value smoke checks in Chromium |
 | `npx playwright test -g @negative` | Validation and recovery |
-| `npx playwright test -g @contract` | Intercepted happy path with request assertions |
-| `npx playwright test -g @known` | Reproduce the stale first-name error |
+| `npx playwright test -g @contract` | Intercepted submissions and phone formatting |
+| `npx playwright test -g BUG-01` | Exercise all four Phone scheduling combinations |
 | `npm run report` | Open the most recent HTML report |
 | `npx playwright test --list` | Discover tests without launching browsers |
 
@@ -34,7 +38,9 @@ On Linux, use `npx playwright install --with-deps chromium webkit` if OS depende
 
 The happy path checks identity, contact method, consent, SMS, request count and a visible confirmation. It attaches only the matched path and field names. A different body format or client verification requirement can prevent this test from passing. Investigate with the guard active. The tests intentionally do not work around bot challenges.
 
-The known defect test marks only the final stale-warning assertion as an expected failure after checking the setup. An unexpected pass means the issue may have been fixed. The [spec](tests/inquiry.spec.js) includes test IDs and tags for filtering.
+Run `npx playwright test tests/issues.spec.js` for the [six reported findings](tests/issues.spec.js). BUG-01 checks client submission against simulated success. Server rejection still needs staging verification. BUG-04 records the prefix and UX-01 records retention pending clarification. UX-02 checks required attributes. Verify speech manually with VoiceOver.
+
+The [general suite](tests/inquiry.spec.js) keeps TC-10b as a separate expected failure for the First Name length warning.
 
 ## Postman and Newman
 
@@ -53,4 +59,4 @@ Ten examples check valid submissions, omissions, false consent, malformed values
 
 [GitHub Actions](.github/workflows/playwright.yml) runs on push, pull request or manual dispatch. The local guard and Newman checks gate the browser job. Playwright runs at most two workers with one CI retry, saves failure screenshots and uploads its HTML report for seven days. No repository secrets are required. A blocked production page fails the run.
 
-Use the [15-minute walkthrough](docs/walkthrough.md) for the demo and intentional locator failure. With another day, first verify the browser suite in a supported environment and reconcile the mock against an approved redacted request and response. Then cover delayed double-submit and retry behavior, complete the offline rendering check and test error announcements with a screen reader.
+Use the [15-minute walkthrough](docs/walkthrough.md) for the demo and intentional locator failure. Prioritize the failed browser job and the blank scheduling cases. On staging, verify the response and CRM record, then check offline retry and double-click behavior. Repeat the VoiceOver check in Safari.

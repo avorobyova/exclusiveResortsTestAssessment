@@ -32,7 +32,7 @@ class InquiryPage {
     const response = await this.page.goto('/inquire/', { waitUntil: 'load' });
     expect(
       response?.ok(),
-      'Production page must load successfully',
+      `Production page must load successfully (HTTP ${response?.status()})`,
     ).toBeTruthy();
     await expect(this.form).toBeVisible();
     await this.first.scrollIntoViewIfNeeded();
@@ -55,13 +55,19 @@ class InquiryPage {
     await this.page.keyboard.press('Escape');
   }
 
-  async fillLead(lead) {
+  async selectPreference(combo, label) {
+    await combo.press('Space');
+    await this.page.getByRole('option', { name: label, exact: true }).click();
+    await expect(combo).toHaveText(label);
+  }
+
+  async fillLead(lead, method = 'Email') {
     await this.first.fill(lead.FirstName);
     await this.last.fill(lead.LastName);
     await this.email.fill(lead.Email);
     await this.zip.fill(lead.ZIP);
     await this.blur(this.phone, lead.Phone);
-    await this.choose('Email');
+    await this.choose(method);
   }
 
   async checkLayout() {
